@@ -63,7 +63,14 @@ td.cd{background:var(--okb);color:var(--ok)}td.cw{background:var(--wnb);color:va
 <body>
 <div class="wrap" id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+/* ISI DENGAN KONFIGURASI FIREBASE ANDA (Project settings > Your apps > Web app) */
+const FIREBASE_CONFIG={apiKey:"AIzaSyC_x-CKGnRTd8b04rJWxPIZOFkZnOqj34c",authDomain:"siproduce1409.firebaseapp.com",projectId:"siproduce1409",storageBucket:"siproduce1409.firebasestorage.app",messagingSenderId:"419912821240",appId:"1:419912821240:web:a9ccc15a0726e517038e0d"};
+function initDB(){try{if(!FIREBASE_CONFIG.apiKey||!window.firebase)return null;firebase.initializeApp(FIREBASE_CONFIG);return firebase.firestore()}catch(e){return null}}
+async function dlShim(){try{if(window.claude&&claude.use){const d=await dlShim();if(d)return d}}catch(e){}
+ return{save:async({filename,data})=>{const a=document.createElement("a"),u=URL.createObjectURL(new Blob([data]));a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}}}
 const ROLES={admin:"Administrasi Produksi",waka:"Waka Tim",ketua:"Ketua Tim",mitra:"Mitra",pegawai:"Pegawai"};
 const COL={honor:"kegiatan",pulsa:"pulsa",transport:"transport",timeline:"timeline",users:"users",teknis:"teknis"};
 const CHK=[["fpb","FPB"],["kak","KAK"],["dl","Kelengkapan DL"]];
@@ -152,7 +159,7 @@ function vis(m){
  return m==="honor"?D.honor.filter(i=>mine.includes(i.nama)):D[m].filter(g=>mine.includes(g.kegiatan));
 }
 async function put(k,o){const a=D[k],i=a.findIndex(x=>x.id===o.id);if(i>=0)a[i]=o;else a.push(o);render(true);
- if(DB[k]){try{await DB[k].doc(o.id).set(o)}catch(e){note="Gagal menyimpan: "+(e.message||e);render(true)}}}
+ if(DB[k]){try{await DB[k].doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){note="Gagal menyimpan: "+(e.message||e);render(true)}}}
 async function del(k,id){D[k]=D[k].filter(x=>x.id!==id);render(true);if(DB[k]){try{await DB[k].doc(id).delete()}catch(e){}}}
 
 /* ---------- TIMELINE ---------- */
@@ -256,7 +263,7 @@ async function tmplT(){
  ws["!ref"]="A1:E301";ws["!cols"]=hd.map(()=>({wch:24}));
  const ps=XLSX.utils.aoa_to_sheet([["Petunjuk"],["Isi sheet 'Petugas' mulai baris 2, satu baris per PPL. Jangan ubah judul kolom."],["Target Sampel dan Realisasi ditulis angka. Realisasi boleh dikosongkan."],["Contoh baris:"],["Budi Santoso","Siti Aminah",40,"Kec. Tampan, Kel. Delima",0]]);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Petugas");XLSX.utils.book_append_sheet(wb,ps,"Petunjuk");
- const arr=XLSX.write(wb,{type:"array",bookType:"xlsx"}),dl=await claude.use("downloads");
+ const arr=XLSX.write(wb,{type:"array",bookType:"xlsx"}),dl=await dlShim();
  if(!dl){note="Unduh template tidak tersedia di tampilan ini.";render(true);return}
  try{await dl.save({filename:"Template_Teknis_PPL_PML.xlsx",data:new Uint8Array(arr)})}catch(e){if(!e||e.code!=="declined"){note="Gagal mengunduh template.";render(true)}}}
 function stepRow(m,g,s,i,cur){
@@ -346,7 +353,7 @@ function render(force){
  else if(tab==="teknis")h+=teknis();
  else if(tab==="users")h+=usersView();
  else h+=section(tab);
- h+=`<p class="mu">${esc(note)}</p><p class="mu">${mode==="lokal"?"Mode lokal: data hanya ada di tab ini dan hilang saat dimuat ulang.":"Data tersimpan bersama. Login ini hanya pengatur tampilan peran (kata sandi = NIP), bukan pengaman data sensitif."}</p>`;
+ h+=`<p class="mu">${esc(note)}</p><p class="mu">${mode==="lokal"?"Mode lokal: data hanya ada di tab ini dan hilang saat dimuat ulang.":"Data tersimpan bersama (Firebase). Login ini hanya pengatur tampilan peran (kata sandi = NIP), bukan pengaman data sensitif."}</p>`;
  R.innerHTML=h;
 }
 
@@ -417,7 +424,7 @@ async function tmpl(m){
  const ex=m==="honor"?["Budi Santoso","1471010101900001","Petugas Pendata Lapangan",1500000]:["Budi Santoso","081234567890",50000];
  const ps=XLSX.utils.aoa_to_sheet([["Petunjuk"],["1. Isi sheet 'Tim' mulai baris 2, satu baris per orang. Jangan ubah judul kolom."],["2. Kolom nama, NIK/NIP, dan No HP berformat teks agar angka 0 di depan tidak hilang."],["3. Nominal/honor ditulis angka saja."],["Contoh baris:"],ex]);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Tim");XLSX.utils.book_append_sheet(wb,ps,"Petunjuk");
- const arr=XLSX.write(wb,{type:"array",bookType:"xlsx"}),dl=await claude.use("downloads");
+ const arr=XLSX.write(wb,{type:"array",bookType:"xlsx"}),dl=await dlShim();
  if(!dl){note="Unduh template tidak tersedia di tampilan ini.";render(true);return}
  try{await dl.save({filename:"Template_Tim_"+M[m].t+".xlsx",data:new Uint8Array(arr)})}catch(e){if(!e||e.code!=="declined"){note="Gagal mengunduh template.";render(true)}}
 }
@@ -442,7 +449,7 @@ document.addEventListener("focusout",()=>{if(pend)setTimeout(()=>{if(pend)render
 render();
 (async()=>{
  try{
-  const db=await claude.use("db");
+  const db=initDB();
   if(!db){D.users=[seedU];ready=true;render();return}
   mode="bersama";
   for(const k in COL){DB[k]=db.collection(COL[k]);
