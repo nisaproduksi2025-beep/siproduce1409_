@@ -65,7 +65,12 @@ td.cd{background:var(--okb);color:var(--ok)}td.cw{background:var(--wnb);color:va
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.4/dist/pizzip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.40.0/build/docxtemplater.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+const firebaseConfig={apiKey:"AIzaSyC_x-CKGnRTd8b04rJWxPIZOFkZnOqj34c",authDomain:"siproduce1409.firebaseapp.com",projectId:"siproduce1409",storageBucket:"siproduce1409.firebasestorage.app",messagingSenderId:"419912821240",appId:"1:419912821240:web:a9ccc15a0726e517038e0d",measurementId:"G-9CHV95QK1C"};
+/* pengganti claude.use("downloads") untuk hosting sendiri */
+window.claude={use:async n=>n==="downloads"?{save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}}:null};
 const ROLES={admin:"Administrasi Produksi",waka:"Waka Tim",ketua:"Ketua Tim",mitra:"Mitra",pegawai:"Pegawai"};
 const COL={honor:"kegiatan",pulsa:"pulsa",transport:"transport",timeline:"timeline",users:"users",teknis:"teknis",mitra:"mitra",templates:"templates"};
 const CHK=[["fpb","FPB"],["kak","KAK"],["dl","Kelengkapan DL"]];
@@ -535,7 +540,7 @@ document.addEventListener("focusout",()=>{if(pend)setTimeout(()=>{if(pend)render
 render();
 (async()=>{
  try{
-  const db=await claude.use("db");
+  const db=window.firebase?(firebase.apps.length?firebase.app():firebase.initializeApp(firebaseConfig),firebase.firestore()):null;
   if(!db){D.users=[seedU];ready=true;render();return}
   mode="bersama";
   for(const k in COL){DB[k]=db.collection(COL[k]);
